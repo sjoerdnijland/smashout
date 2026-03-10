@@ -321,7 +321,12 @@ function initGameState(){
 
 function checkSmashout(panels){
   if(panels.every(p=>!p))return'all';
-  for(let r=0;r<ROWS;r++)if(panels.slice(r*COLS,r*COLS+COLS).every(p=>!p))return`row${r}`;
+  for(let r=0;r<ROWS;r++)
+    if(panels.slice(r*COLS,r*COLS+COLS).every(p=>!p))return`row ${r+1}`;
+  for(let c=0;c<COLS;c++)
+    if([0,1,2].map(r=>panels[r*COLS+c]).every(p=>!p))return`col ${c+1}`;
+  if([0,4,8].every(i=>!panels[i]))return'diagonal ↘';
+  if([2,4,6].every(i=>!panels[i]))return'diagonal ↙';
   return false;
 }
 
@@ -492,18 +497,21 @@ function doStep(){
     panels[defender][idx]=false;
     flashPanel={player:defender,idx,type:'break'};
     log.push(`${attacker===0?'🔵':'🔴'} P${attacker+1} smashes P${defender+1}'s ${cname(hitColor)} panel #${idx+1}!`);
-    // Color-based restore
-    const restorable=panelColors[attacker].map((c,j)=>(c===hitColor&&!panels[attacker][j]&&!panelRestored[attacker][j])?j:-1).filter(j=>j>=0);
-    if(restorable.length>0){
-      const rIdx=restorable[Math.floor(Math.random()*restorable.length)];
-      panels[attacker][rIdx]=true;panelRestored[attacker][rIdx]=true;
+    // Same-color AND same-position restore
+    const rIdx = idx;
+    if (
+      panelColors[attacker][rIdx] === hitColor &&
+      !panels[attacker][rIdx] &&
+      !panelRestored[attacker][rIdx]
+    ) {
+      panels[attacker][rIdx]=true; panelRestored[attacker][rIdx]=true;
       flashPanel={player:attacker,idx:rIdx,type:'restore'};
       log.push(`✨ P${attacker+1}'s ${cname(hitColor)} panel #${rIdx+1} restored! (slot used)`);
     }
     const trigger=checkSmashout(panels[defender]);
     if(trigger&&phase!=='smashout'){
       phase='smashout';smashoutPlayer=attacker;
-      log.push(trigger==='all'?`⚡ ALL PANELS GONE — SMASHOUT! P${attacker+1} one hit from victory!`:`⚡ ROW ${hitRow+1} CLEARED — SMASHOUT! P${attacker+1} on match point!`);
+      log.push(trigger==='all'?`⚡ ALL PANELS GONE — SMASHOUT! P${attacker+1} one hit from victory!`:`⚡ ${trigger.toUpperCase()} CLEARED — SMASHOUT! P${attacker+1} on match point!`);
     }
   }
   if(newX<0.04)wallHit(1,0,0.08,+1);
